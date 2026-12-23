@@ -1,7 +1,8 @@
 /**
  * Saves changes from the checklist page into this spreadsheet.
  * The page reads the sheet by itself; this script is only for writing.
- * Setup steps are in README.md. Needs a script property called PASSCODE.
+ * Setup steps are in README.md.
+ * There is no password: anyone who can open the page can change the list.
  *
  * @OnlyCurrentDoc
  */
@@ -10,17 +11,13 @@ const SHEET_ID = 0; // the gid of the first tab
 const COLUMNS = 5;  // Item, Kieran, Jon, Notes, ID
 
 /**
- * Body: { passcode, changes }. Each change is { type: 'tick', id, person, done }, where person is
+ * Body: { changes }. Each change is { type: 'tick', id, person, done }, where person is
  * 0 for the first tick column, { type: 'save', id, item, notes } or { type: 'delete', id }.
  * Rows are matched by ID, so they can be moved in the sheet.
  */
 function doPost(e) {
   try {
-    const passcode = PropertiesService.getScriptProperties().getProperty('PASSCODE');
-    const request = JSON.parse(e.postData.contents);
-    if (!passcode) return reply_({ error: 'PASSCODE is not set in the script properties' });
-    if (request.passcode !== passcode) return reply_({ error: 'passcode' });
-    applyChanges_(request.changes);
+    applyChanges_(JSON.parse(e.postData.contents).changes);
     return reply_({ ok: true });
   } catch (error) {
     return reply_({ error: error.message });
@@ -57,7 +54,7 @@ function findRow_(sheet, id) {
   return index < 0 ? 0 : index + 2;
 }
 
-/** Rows typed straight into the sheet have no ID, so use their text. Must match rowId in index.html. */
+/** Rows typed straight into the sheet have no ID, so use their text. Must match fetchItems in index.html. */
 function rowId_(row) {
   return String(row[4]) || 'row:' + String(row[0]).trim();
 }

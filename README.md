@@ -12,11 +12,10 @@ The sheet must stay shared as **Anyone with the link: Viewer**. The page is publ
 Until this is done, the page is view only and you tick items in the sheet.
 
 1. In the Google Sheet, choose **Extensions > Apps Script**. Replace everything in `Code.gs` with `apps-script/Code.gs` and save.
-2. Open **Project Settings** (the gear icon). Under **Script properties**, add a property called `PASSCODE` with a long passcode you haven't used elsewhere.
-3. Choose **Deploy > New deployment**, click the gear icon and pick **Web app**. Set **Execute as** to **Me** and **Who has access** to **Anyone**, then deploy and approve access. The passcode is what stops other people from making changes.
-4. Copy the web app URL into `SAVE_URL` near the top of the script in `index.html`, then commit and push.
+2. Choose **Deploy > New deployment**, click the gear icon and pick **Web app**. Set **Execute as** to **Me** and **Who has access** to **Anyone**, then deploy and approve access.
+3. Copy the web app URL into `SAVE_URL` near the top of the script in `index.html`, then commit and push.
 
-The page asks for the passcode the first time you change something on each device. Never put the passcode in this repo.
+There is no password, so anyone who opens the page can change or delete items. To undo unwanted changes, use **File > Version history** in the sheet.
 
 After changing `Code.gs`, paste it in again and use **Deploy > Manage deployments > Edit > New version** to keep the same URL.
 
