@@ -27,12 +27,14 @@
   .scene .sun { fill: var(--gold); }
   header { padding: 16px 0 0; }
   .thai { flex: none; width: 36px; height: 24px; border-radius: 3px; }
+  .status { display: flex; align-items: center; min-height: 24px; }
+  .status button { min-height: 24px; }
   .finished { margin: 12px 0 0; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   h1 { font-size: 1.5rem; margin: 0; line-height: 1.2; }
   .muted, .note { color: var(--muted); font-size: .875rem; }
   #status.error { color: var(--warn); font-weight: 600; }
-  table { width: 100%; margin-top: 20px; border-collapse: separate; border-spacing: 0; background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 10px; }
+  table { width: 100%; margin-top: 4px; border-collapse: separate; border-spacing: 0; background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 10px; }
   th, td { padding: 0; text-align: center; border-bottom: 1px solid var(--line); }
   tbody tr:last-child > * { border-bottom: 0; }
   th:first-child, td:first-child { text-align: left; padding: 12px 8px 12px 14px; font-weight: 400; }
@@ -74,9 +76,9 @@
   <header>
     <div class="row">
       <h1>Thailand checklist</h1>
-      <span class="row"><span id="status" class="muted" role="status">Loading…</span><button id="retry" class="plain" hidden>Try again</button>
-        <svg class="thai" viewBox="0 0 9 6" role="img" aria-label="Flag of Thailand"><path fill="#a51931" d="M0 0h9v6H0z"/><path fill="#f4f5f8" d="M0 1h9v4H0z"/><path fill="#2d2a4a" d="M0 2h9v2H0z"/></svg></span>
+      <svg class="thai" viewBox="0 0 9 6" role="img" aria-label="Flag of Thailand"><path fill="#a51931" d="M0 0h9v6H0z"/><path fill="#f4f5f8" d="M0 1h9v4H0z"/><path fill="#2d2a4a" d="M0 2h9v2H0z"/></svg>
     </div>
+    <div class="status"><span id="status" class="muted" role="status">Loading…</span><button id="retry" class="plain" hidden>Try again</button></div>
   </header>
   <main id="list"></main>
   <label class="filter"><input type="checkbox" id="hideDone"> Hide items you've both done</label>
