@@ -45,16 +45,9 @@
   button, input[type=text] { font: inherit; min-height: 44px; border-radius: 8px; }
   button { cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 14px; }
   button.plain { border: 0; background: none; color: var(--accent); padding: 0 10px; font-size: .875rem; }
-  td .plain, th .plain { padding: 0; min-height: 32px; }
-  button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-  button.delete { color: var(--warn); }
   input[type=text] { width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 12px; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   form.add { display: flex; gap: 8px; margin-top: 10px; }
-  form.edit { display: grid; gap: 10px; padding: 0; }
-  form.edit label { font-size: .875rem; color: var(--muted); }
-  .buttons { display: flex; gap: 8px; }
-  .buttons .delete { margin-left: auto; }
   .filter { margin-top: 16px; display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: .875rem; cursor: pointer; }
   .filter input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 </style>
@@ -90,7 +83,6 @@ const PEOPLE = ['Kieran', 'Jon'];
   const canSave = !!SAVE_URL;
   let items = [];
   let pending = readPending(); // changes that have not reached the sheet, by changeKey
-  let editingId = null;
   let loaded = false;
   let sending = false;
   let changeCount = 0;
@@ -138,7 +130,7 @@ const PEOPLE = ['Kieran', 'Jon'];
     const startedAt = changeCount;
     try {
       const fresh = await fetchItems();
-      const typing = editingId || (document.activeElement.type === 'text' && document.activeElement.value);
+      const typing = (document.activeElement.type === 'text' && document.activeElement.value);
       if (loaded && (startedAt !== changeCount || typing)) return;
       items = fresh;
       Object.values(pending).forEach(applyLocally);
@@ -215,7 +207,7 @@ const PEOPLE = ['Kieran', 'Jon'];
 
   function render() {
     const focusedId = document.activeElement && document.activeElement.id;
-    const shown = items.filter(i => !$('hideDone').checked || i.id === editingId || !i.done.every(Boolean));
+    const shown = items.filter(i => !$('hideDone').checked || !i.done.every(Boolean));
     const head = el('tr', {}, el('th', { scope: 'col', textContent: 'Item' }), ...PEOPLE.map((person, p) =>
       el('th', { scope: 'col', className: 'person' }, person,
         el('span', { className: 'muted', textContent: items.filter(i => i.done[p]).length + ' of ' + items.length }))));
@@ -225,44 +217,14 @@ const PEOPLE = ['Kieran', 'Jon'];
   }
 
   function renderItem(item) {
-    if (item.id === editingId) return el('tr', {}, el('td', { colSpan: PEOPLE.length + 1 }, renderEditor(item)));
-
     const cell = el('th', { scope: 'row' }, el('div', { className: 'name', textContent: item.item }));
     if (item.notes) cell.append(el('div', { className: 'note' }, ...safeNote(item.notes)));
-    if (canSave) {
-      const edit = el('button', { type: 'button', id: 'edit-' + item.id, className: 'plain', textContent: 'Edit' });
-      edit.setAttribute('aria-label', 'Edit ' + item.item);
-      edit.onclick = () => { editingId = item.id; render(); $('editName').focus(); };
-      cell.append(edit);
-    }
     return el('tr', { className: item.done.every(Boolean) ? 'done' : '' }, cell, ...PEOPLE.map((person, p) => {
       const box = el('input', { type: 'checkbox', id: 'box-' + p + '-' + item.id, checked: item.done[p], disabled: !canSave });
       box.setAttribute('aria-label', person + ': ' + item.item);
       box.onchange = () => commit({ type: 'tick', id: item.id, person: p, done: box.checked });
       return el('td', { className: 'person' }, el('label', { className: 'tick' }, box));
     }));
-  }
-
-  function renderEditor(item) {
-    const name = el('input', { type: 'text', id: 'editName', value: item.item, maxLength: 300, required: true });
-    const notes = el('input', { type: 'text', id: 'editNotes', value: item.notes, maxLength: 1000 });
-    const cancel = el('button', { type: 'button', textContent: 'Cancel' });
-    const remove = el('button', { type: 'button', className: 'delete', textContent: 'Delete' });
-    cancel.onclick = () => { editingId = null; render(); $('edit-' + item.id)?.focus(); };
-    remove.onclick = () => { editingId = null; commit({ type: 'delete', id: item.id }); };
-
-    const form = el('form', { className: 'edit' },
-      el('label', {}, 'Item', name),
-      el('label', {}, 'Note', notes),
-      el('div', { className: 'buttons' }, el('button', { className: 'main', textContent: 'Save' }), cancel, remove));
-    form.onsubmit = event => {
-      event.preventDefault();
-      if (!name.value.trim()) return;
-      editingId = null;
-      commit({ type: 'save', id: item.id, item: name.value.trim(), notes: notes.value.trim() });
-      $('edit-' + item.id)?.focus();
-    };
-    return form;
   }
 
   $('hideDone').onchange = render;
