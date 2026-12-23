@@ -7,11 +7,12 @@
  */
 
 const SHEET_ID = 0; // the gid of the first tab
-const COLUMNS = 5;  // Section, Item, Done, Notes, ID
+const COLUMNS = 5;  // Item, Kieran, Jon, Notes, ID
 
 /**
- * Body: { passcode, changes }. Each change is { type: 'save', item: {...} }
- * or { type: 'delete', id: '...' }. Rows are matched by ID, so they can be moved in the sheet.
+ * Body: { passcode, changes }. Each change is { type: 'tick', id, person, done }, where person is
+ * 0 for the first tick column, { type: 'save', id, item, notes } or { type: 'delete', id }.
+ * Rows are matched by ID, so they can be moved in the sheet.
  */
 function doPost(e) {
   try {
@@ -36,9 +37,12 @@ function applyChanges_(changes) {
   try {
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets().find(s => s.getSheetId() === SHEET_ID);
     changes.forEach(change => {
-      const row = findRow_(sheet, change.type === 'delete' ? change.id : change.item.id);
-      if (change.type === 'save') writeRow_(sheet, row || sheet.getLastRow() + 1, change.item);
+      const row = findRow_(sheet, change.id);
+      if (change.type === 'save') saveItem_(sheet, row, change);
       else if (change.type === 'delete' && row) sheet.deleteRow(row);
+      else if (change.type === 'tick' && row && (change.person === 0 || change.person === 1)) {
+        sheet.getRange(row, 2 + change.person).setValue(change.done === true);
+      }
     });
     SpreadsheetApp.flush();
   } finally {
@@ -55,14 +59,16 @@ function findRow_(sheet, id) {
 
 /** Rows typed straight into the sheet have no ID, so use their text. Must match rowId in index.html. */
 function rowId_(row) {
-  return String(row[4]) || 'row:' + String(row[0]).trim() + '|' + String(row[1]).trim();
+  return String(row[4]) || 'row:' + String(row[0]).trim();
 }
 
-function writeRow_(sheet, row, item) {
+/** Updates the text of an item without touching anyone's ticks, or adds a new row. */
+function saveItem_(sheet, existingRow, change) {
   // The leading apostrophe makes Sheets store text as typed, never as a formula or date.
   const text = value => "'" + String(value || '').slice(0, 2000);
+  const row = existingRow || sheet.getLastRow() + 1;
   if (row > sheet.getMaxRows()) sheet.insertRowAfter(sheet.getMaxRows());
-  sheet.getRange(row, 3).insertCheckboxes();
-  sheet.getRange(row, 1, 1, COLUMNS)
-    .setValues([[text(item.section), text(item.item), item.done === true, text(item.notes), text(item.id)]]);
+  if (!existingRow) sheet.getRange(row, 2, 1, 2).insertCheckboxes();
+  sheet.getRange(row, 1).setValue(text(change.item));
+  sheet.getRange(row, 4, 1, 2).setValues([[text(change.notes), text(change.id)]]);
 }

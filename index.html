@@ -20,44 +20,41 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
-  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 16px 64px; }
+  .wrap { max-width: 800px; margin: 0 auto; padding: 0 16px 64px; }
   header { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--line); }
   .hero { position: relative; height: 230px; overflow: hidden; background: #2a1f5c; color: #fff; }
   .hero svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .hero .title { position: relative; max-width: 1000px; margin: 0 auto; padding: 22px 16px 0; }
+  .hero .title { position: relative; max-width: 800px; margin: 0 auto; padding: 22px 16px 0; }
   .hero p { margin: 0 0 2px; color: #ffd98a; font-size: 1.125rem; }
-  #list { display: grid; gap: 0 28px; align-items: start; }
-  @media (min-width: 760px) { #list { grid-template-columns: 1fr 1fr; } }
   .finished { margin: 12px 0 0; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   h1 { font-size: 2rem; margin: 0; line-height: 1.2; }
-  h2 { font-size: 1.375rem; margin: 0; }
-  progress { display: block; width: 100%; height: 8px; margin: 8px 0 12px; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--line); }
-  progress::-webkit-progress-bar { background: var(--line); }
-  progress::-webkit-progress-value { background: var(--gold); }
-  progress::-moz-progress-bar { background: var(--gold); }
   .muted, .note { color: var(--muted); font-size: .875rem; }
   #status.error { color: var(--warn); font-weight: 600; }
-  section { margin-top: 28px; }
-  ul { list-style: none; margin: 10px 0 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 10px; }
-  li { padding: 4px 6px 4px 14px; border-bottom: 1px solid var(--line); }
-  li:last-child { border-bottom: 0; }
-  .item { display: flex; align-items: flex-start; gap: 8px; }
-  .item label { flex: 1; min-width: 0; display: flex; gap: 12px; padding: 10px 0; cursor: pointer; }
-  .item input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+  table { width: 100%; margin-top: 20px; border-collapse: separate; border-spacing: 0; background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 10px; }
+  th, td { padding: 0; text-align: center; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child > * { border-bottom: 0; }
+  th:first-child, td:first-child { text-align: left; padding: 12px 8px 12px 14px; font-weight: 400; }
+  thead th { padding: 12px 4px; font-size: 1.125rem; font-weight: 700; }
+  thead th:first-child { font-weight: 700; }
+  thead .muted { display: block; font-weight: 400; }
+  .person { width: 92px; border-left: 1px solid var(--line); }
+  .tick { display: flex; align-items: center; justify-content: center; min-height: 68px; cursor: pointer; }
+  .tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
   .name, .note { overflow-wrap: anywhere; }
-  .note { margin: -8px 0 10px 32px; }
   .done .name { color: var(--muted); text-decoration: line-through; }
+  @media (max-width: 480px) { .person { width: 72px; } }
   a { color: var(--accent); }
   button, input:is([type=text], [type=password]) { font: inherit; min-height: 44px; border-radius: 8px; }
   button { cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 14px; }
   button.plain { border: 0; background: none; color: var(--accent); padding: 0 10px; font-size: .875rem; }
+  td .plain, th .plain { padding: 0; min-height: 32px; }
   button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   button.delete { color: var(--warn); }
   input:is([type=text], [type=password]) { width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 12px; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   form.add { display: flex; gap: 8px; margin-top: 10px; }
-  form.edit { display: grid; gap: 10px; padding: 10px 8px 10px 0; }
+  form.edit { display: grid; gap: 10px; padding: 0; }
   form.edit label { font-size: .875rem; color: var(--muted); }
   .buttons { display: flex; gap: 8px; }
   .buttons .delete { margin-left: auto; }
@@ -110,7 +107,7 @@
 <div class="wrap">
   <header>
     <div class="row">
-      <label class="filter"><input type="checkbox" id="hideDone"> Hide done</label>
+      <label class="filter"><input type="checkbox" id="hideDone"> Hide items you've both done</label>
       <span class="row"><span id="status" class="muted" role="status">Loading…</span><button id="retry" class="plain" hidden>Try again</button></span>
     </div>
     <form class="add" id="passcodeForm" hidden>
@@ -119,13 +116,10 @@
     </form>
   </header>
   <main id="list"></main>
-  <section id="newSection" hidden>
-    <h2>Add another list</h2>
-    <form class="add" id="sectionForm">
-      <input type="text" id="sectionName" maxlength="100" aria-label="New list name" placeholder="List name" required>
-      <button>Add</button>
-    </form>
-  </section>
+  <form class="add" id="addForm" hidden>
+    <input type="text" id="newItem" maxlength="300" aria-label="New item" placeholder="Add an item" required>
+    <button>Add</button>
+  </form>
 </div>
 
 <script>
@@ -133,6 +127,8 @@
 const SHEET_ID = '1Z2oJEG9ONMuJtBJu-d6-I7tOhPyBgOAxRtOyD4EUFT8';
 // The Apps Script web app URL that saves changes. While this is empty, the page is view only.
 const SAVE_URL = '';
+// The tick columns, in the same order as columns B and C of the sheet.
+const PEOPLE = ['Kieran', 'Jon'];
 
 (function () {
   const $ = id => document.getElementById(id);
@@ -140,14 +136,14 @@ const SAVE_URL = '';
   const PASSCODE_KEY = 'thailand-checklist-passcode';
   const canSave = !!SAVE_URL;
   let items = [];
-  let extraSections = [];   // sections that have no items yet
-  let pending = readPending(); // id -> change that has not reached the sheet
+  let pending = readPending(); // changes that have not reached the sheet, by changeKey
   let editingId = null;
   let loaded = false;
   let sending = false;
   let changeCount = 0;
   let retryTimer;
 
+  // Rows typed straight into the sheet have no ID, so use their text. Must match rowId_ in Code.gs.
   async function fetchItems() {
     const url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json&headers=1&gid=0&t=' + Date.now();
     const text = await (await fetch(url)).text();
@@ -157,13 +153,8 @@ const SAVE_URL = '';
     return data.table.rows.map(row => {
       const cell = i => row.c[i] && row.c[i].v != null ? row.c[i].v : '';
       const text = i => String(cell(i)).trim();
-      return { id: rowId(text), section: text(0), item: text(1), done: cell(2) === true, notes: text(3) };
+      return { id: text(4) || 'row:' + text(0), item: text(0), done: PEOPLE.map((_, i) => cell(i + 1) === true), notes: text(3) };
     }).filter(item => item.item);
-  }
-
-  // Rows typed straight into the sheet have no ID, so use their text. Must match rowId_ in Code.gs.
-  function rowId(text) {
-    return text(4) || 'row:' + text(0) + '|' + text(1);
   }
 
   async function saveChanges(changes) {
@@ -207,7 +198,7 @@ const SAVE_URL = '';
       items = fresh;
       Object.values(pending).forEach(applyLocally);
       loaded = true;
-      $('newSection').hidden = !canSave;
+      $('addForm').hidden = !canSave;
       render();
       if (!canSave) setStatus('View only');
       else if (Object.keys(pending).length) send();
@@ -218,18 +209,23 @@ const SAVE_URL = '';
   }
 
   function applyLocally(change) {
-    if (change.type === 'delete') {
-      items = items.filter(i => i.id !== change.id);
-      return;
-    }
-    const index = items.findIndex(i => i.id === change.item.id);
-    if (index >= 0) items[index] = change.item; else items.push(change.item);
+    const item = items.find(i => i.id === change.id);
+    if (change.type === 'delete') items = items.filter(i => i !== item);
+    else if (change.type === 'tick') { if (item) item.done[change.person] = change.done; }
+    else if (item) Object.assign(item, { item: change.item, notes: change.notes });
+    else items.push({ id: change.id, item: change.item, notes: change.notes, done: PEOPLE.map(() => false) });
   }
 
+  // Each person's tick is saved separately, so two people can use the page at once.
+  function changeKey(change) {
+    return change.type === 'tick' ? change.id + '#' + change.person : change.id;
+  }
+
+  // Changes are { type: 'tick', id, person, done }, { type: 'save', id, item, notes } or { type: 'delete', id }.
   function commit(change) {
-    change.n = ++changeCount;
+    changeCount++;
     applyLocally(change);
-    pending[change.type === 'delete' ? change.id : change.item.id] = change;
+    pending[changeKey(change)] = change;
     storePending();
     render();
     send();
@@ -280,54 +276,32 @@ const SAVE_URL = '';
 
   function render() {
     const focusedId = document.activeElement && document.activeElement.id;
-    const names = [...new Set(items.map(i => i.section).concat(extraSections))];
-    $('list').replaceChildren(...names.map(renderSection));
+    const shown = items.filter(i => !$('hideDone').checked || i.id === editingId || !i.done.every(Boolean));
+    const head = el('tr', {}, el('th', { scope: 'col', textContent: 'Item' }), ...PEOPLE.map((person, p) =>
+      el('th', { scope: 'col', className: 'person' }, person,
+        el('span', { className: 'muted', textContent: items.filter(i => i.done[p]).length + ' of ' + items.length }))));
+    $('list').replaceChildren(el('table', {}, el('thead', {}, head), el('tbody', {}, ...shown.map(renderItem))));
+    if (items.length && !shown.length) $('list').append(el('p', { className: 'finished', textContent: 'All done. Ready to go!' }));
     if (focusedId && $(focusedId)) $(focusedId).focus({ preventScroll: true });
   }
 
-  function renderSection(name) {
-    const all = items.filter(i => i.section === name);
-    const shown = $('hideDone').checked ? all.filter(i => !i.done || i.id === editingId) : all;
-    const doneCount = all.filter(i => i.done).length;
-    const bar = el('progress', { max: all.length || 1, value: doneCount });
-    bar.setAttribute('aria-label', (name || 'Other') + ': items done');
-
-    const input = el('input', { type: 'text', id: 'add-' + name, maxLength: 300, placeholder: 'Add an item', required: true });
-    input.setAttribute('aria-label', 'Add an item to ' + (name || 'Other'));
-    const form = el('form', { className: 'add' }, input, el('button', { textContent: 'Add' }));
-    form.onsubmit = event => {
-      event.preventDefault();
-      const text = input.value.trim();
-      if (!text) return;
-      input.focus();
-      commit({ type: 'save', item: { id: crypto.randomUUID(), section: name, item: text, notes: '', done: false } });
-    };
-
-    const section = el('section', {},
-      el('div', { className: 'row' },
-        el('h2', { textContent: name || 'Other' }),
-        el('span', { className: 'muted', textContent: doneCount + ' of ' + all.length + ' done' })),
-      bar);
-    if (shown.length) section.append(el('ul', {}, ...shown.map(renderItem)));
-    else if (all.length) section.append(el('p', { className: 'finished', textContent: 'All done. Ready to go!' }));
-    if (canSave) section.append(form);
-    return section;
-  }
-
   function renderItem(item) {
-    if (item.id === editingId) return el('li', {}, renderEditor(item));
+    if (item.id === editingId) return el('tr', {}, el('td', { colSpan: PEOPLE.length + 1 }, renderEditor(item)));
 
-    const box = el('input', { type: 'checkbox', id: 'box-' + item.id, checked: item.done, disabled: !canSave });
-    box.onchange = () => commit({ type: 'save', item: { ...item, done: box.checked } });
-    const edit = el('button', { type: 'button', id: 'edit-' + item.id, className: 'plain', textContent: 'Edit' });
-    edit.setAttribute('aria-label', 'Edit ' + item.item);
-    edit.onclick = () => { editingId = item.id; render(); $('editName').focus(); };
-
-    const li = el('li', { className: item.done ? 'done' : '' },
-      el('div', { className: 'item' },
-        el('label', {}, box, el('span', { className: 'name', textContent: item.item })), canSave ? edit : ''));
-    if (item.notes) li.append(el('div', { className: 'note' }, ...safeNote(item.notes)));
-    return li;
+    const cell = el('th', { scope: 'row' }, el('div', { className: 'name', textContent: item.item }));
+    if (item.notes) cell.append(el('div', { className: 'note' }, ...safeNote(item.notes)));
+    if (canSave) {
+      const edit = el('button', { type: 'button', id: 'edit-' + item.id, className: 'plain', textContent: 'Edit' });
+      edit.setAttribute('aria-label', 'Edit ' + item.item);
+      edit.onclick = () => { editingId = item.id; render(); $('editName').focus(); };
+      cell.append(edit);
+    }
+    return el('tr', { className: item.done.every(Boolean) ? 'done' : '' }, cell, ...PEOPLE.map((person, p) => {
+      const box = el('input', { type: 'checkbox', id: 'box-' + p + '-' + item.id, checked: item.done[p], disabled: !canSave });
+      box.setAttribute('aria-label', person + ': ' + item.item);
+      box.onchange = () => commit({ type: 'tick', id: item.id, person: p, done: box.checked });
+      return el('td', { className: 'person' }, el('label', { className: 'tick' }, box));
+    }));
   }
 
   function renderEditor(item) {
@@ -335,9 +309,8 @@ const SAVE_URL = '';
     const notes = el('input', { type: 'text', id: 'editNotes', value: item.notes, maxLength: 1000 });
     const cancel = el('button', { type: 'button', textContent: 'Cancel' });
     const remove = el('button', { type: 'button', className: 'delete', textContent: 'Delete' });
-    const close = () => { editingId = null; };
-    cancel.onclick = () => { close(); render(); $('edit-' + item.id)?.focus(); };
-    remove.onclick = () => { close(); commit({ type: 'delete', id: item.id }); };
+    cancel.onclick = () => { editingId = null; render(); $('edit-' + item.id)?.focus(); };
+    remove.onclick = () => { editingId = null; commit({ type: 'delete', id: item.id }); };
 
     const form = el('form', { className: 'edit' },
       el('label', {}, 'Item', name),
@@ -346,8 +319,8 @@ const SAVE_URL = '';
     form.onsubmit = event => {
       event.preventDefault();
       if (!name.value.trim()) return;
-      close();
-      commit({ type: 'save', item: { ...item, item: name.value.trim(), notes: notes.value.trim() } });
+      editingId = null;
+      commit({ type: 'save', id: item.id, item: name.value.trim(), notes: notes.value.trim() });
       $('edit-' + item.id)?.focus();
     };
     return form;
@@ -362,14 +335,12 @@ const SAVE_URL = '';
   };
   $('hideDone').onchange = render;
   $('retry').onclick = () => { setStatus('Trying again…'); if (loaded && Object.keys(pending).length) send(); else load(); };
-  $('sectionForm').onsubmit = event => {
+  $('addForm').onsubmit = event => {
     event.preventDefault();
-    const name = $('sectionName').value.trim();
-    if (!name) return;
-    if (!extraSections.includes(name)) extraSections.push(name);
-    $('sectionName').value = '';
-    render();
-    $('add-' + name)?.focus();
+    const text = $('newItem').value.trim();
+    if (!text) return;
+    $('newItem').value = '';
+    commit({ type: 'save', id: crypto.randomUUID(), item: text, notes: '' });
   };
   // Pick up edits made in the sheet or on another device.
   document.addEventListener('visibilitychange', () => {

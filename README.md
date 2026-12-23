@@ -22,4 +22,4 @@ After changing `Code.gs`, paste it in again and use **Deploy > Manage deployment
 
 ## Editing the sheet
 
-You can add, edit and move rows in the sheet. Keep the columns in the same order and leave the hidden ID column alone.
+You can add, edit and move rows in the sheet. Keep the columns in the same order and leave the hidden ID column alone. Kieran and Jon each have their own tick column.
