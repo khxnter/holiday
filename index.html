@@ -46,12 +46,10 @@
   .done .name { color: var(--muted); text-decoration: line-through; }
   @media (max-width: 480px) { .person { width: 72px; } }
   a { color: var(--accent); }
-  button, input[type=text] { font: inherit; min-height: 44px; border-radius: 8px; }
+  button { font: inherit; min-height: 44px; border-radius: 8px; }
   button { cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 14px; }
   button.plain { border: 0; background: none; color: var(--accent); padding: 0 10px; font-size: .875rem; }
-  input[type=text] { width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 12px; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  form.add { display: flex; gap: 8px; margin-top: 10px; }
   .filter { margin-top: 16px; display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: .875rem; cursor: pointer; }
   .filter input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 </style>
@@ -75,10 +73,6 @@
     </div>
   </header>
   <main id="list"></main>
-  <form class="add" id="addForm" hidden>
-    <input type="text" id="newItem" maxlength="300" aria-label="New item" placeholder="Add an item" required>
-    <button>Add</button>
-  </form>
   <label class="filter"><input type="checkbox" id="hideDone"> Hide items you've both done</label>
 </div>
 
@@ -143,12 +137,10 @@ const PEOPLE = ['Kieran', 'Jon'];
     const startedAt = changeCount;
     try {
       const fresh = await fetchItems();
-      const typing = (document.activeElement.type === 'text' && document.activeElement.value);
-      if (loaded && (startedAt !== changeCount || typing)) return;
+      if (loaded && startedAt !== changeCount) return;
       items = fresh;
       Object.values(pending).forEach(applyLocally);
       loaded = true;
-      $('addForm').hidden = !canSave;
       render();
       if (!canSave) setStatus('View only');
       else if (Object.keys(pending).length) send();
@@ -158,20 +150,17 @@ const PEOPLE = ['Kieran', 'Jon'];
     }
   }
 
+  // A change is { type: 'tick', id, person, done }.
   function applyLocally(change) {
     const item = items.find(i => i.id === change.id);
-    if (change.type === 'delete') items = items.filter(i => i !== item);
-    else if (change.type === 'tick') { if (item) item.done[change.person] = change.done; }
-    else if (item) Object.assign(item, { item: change.item, notes: change.notes });
-    else items.push({ id: change.id, item: change.item, notes: change.notes, done: PEOPLE.map(() => false) });
+    if (item && change.type === 'tick') item.done[change.person] = change.done;
   }
 
   // Each person's tick is saved separately, so two people can use the page at once.
   function changeKey(change) {
-    return change.type === 'tick' ? change.id + '#' + change.person : change.id;
+    return change.id + '#' + change.person;
   }
 
-  // Changes are { type: 'tick', id, person, done }, { type: 'save', id, item, notes } or { type: 'delete', id }.
   function commit(change) {
     changeCount++;
     applyLocally(change);
@@ -242,13 +231,6 @@ const PEOPLE = ['Kieran', 'Jon'];
 
   $('hideDone').onchange = render;
   $('retry').onclick = () => { setStatus('Trying again…'); if (loaded && Object.keys(pending).length) send(); else load(); };
-  $('addForm').onsubmit = event => {
-    event.preventDefault();
-    const text = $('newItem').value.trim();
-    if (!text) return;
-    $('newItem').value = '';
-    commit({ type: 'save', id: crypto.randomUUID(), item: text, notes: '' });
-  };
   // Pick up edits made in the sheet or on another device.
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && !sending && !Object.keys(pending).length) load();
