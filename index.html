@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thailand checklist</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f3f7f6; --card: #ffffff; --text: #14302f; --muted: #536b69;
+    --line: #d5e1df; --accent: #0b6e69; --on-accent: #ffffff; --warn: #a33a12;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1b1b; --card: #162727; --text: #e4efed; --muted: #9db5b2;
+      --line: #2b4140; --accent: #62cbc1; --on-accent: #0b2523; --warn: #ffab85;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px 64px; }
+  header { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 16px 0 12px; border-bottom: 1px solid var(--line); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { font-size: 1.5rem; margin: 0; line-height: 1.2; }
+  h2 { font-size: 1.125rem; margin: 0; }
+  progress { display: block; width: 100%; height: 8px; margin: 12px 0; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--line); }
+  progress::-webkit-progress-bar { background: var(--line); }
+  progress::-webkit-progress-value { background: var(--accent); }
+  progress::-moz-progress-bar { background: var(--accent); }
+  .muted, .note { color: var(--muted); font-size: .875rem; }
+  #status.error { color: var(--warn); font-weight: 600; }
+  section { margin-top: 28px; }
+  ul { list-style: none; margin: 10px 0 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  li { padding: 4px 6px 4px 14px; border-bottom: 1px solid var(--line); }
+  li:last-child { border-bottom: 0; }
+  .item { display: flex; align-items: flex-start; gap: 8px; }
+  .item label { flex: 1; min-width: 0; display: flex; gap: 12px; padding: 10px 0; cursor: pointer; }
+  .item input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+  .name, .note { overflow-wrap: anywhere; }
+  .note { margin: -8px 0 10px 32px; }
+  .done .name { color: var(--muted); text-decoration: line-through; }
+  a { color: var(--accent); }
+  button, input:is([type=text], [type=password]) { font: inherit; min-height: 44px; border-radius: 8px; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 14px; }
+  button.plain { border: 0; background: none; color: var(--accent); padding: 0 10px; font-size: .875rem; }
+  button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  button.delete { color: var(--warn); }
+  input:is([type=text], [type=password]) { width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 12px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  form.add { display: flex; gap: 8px; margin-top: 10px; }
+  form.edit { display: grid; gap: 10px; padding: 10px 8px 10px 0; }
+  form.edit label { font-size: .875rem; color: var(--muted); }
+  .buttons { display: flex; gap: 8px; }
+  .buttons .delete { margin-left: auto; }
+  .filter { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: .875rem; cursor: pointer; }
+  .filter input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="row"><h1>Thailand checklist</h1><span id="count" class="muted"></span></div>
+    <progress id="progress" value="0" max="1" aria-label="Items done"></progress>
+    <div class="row">
+      <label class="filter"><input type="checkbox" id="hideDone"> Hide done</label>
+      <span class="row"><span id="status" class="muted" role="status">Loading…</span><button id="retry" class="plain" hidden>Try again</button></span>
+    </div>
+    <form class="add" id="passcodeForm" hidden>
+      <input type="password" id="passcode" aria-label="Passcode" placeholder="Passcode" autocomplete="current-password" required>
+      <button class="main">Save</button>
+    </form>
+  </header>
+  <main id="list"></main>
+  <section id="newSection" hidden>
+    <h2>Add a section</h2>
+    <form class="add" id="sectionForm">
+      <input type="text" id="sectionName" maxlength="100" aria-label="New section name" placeholder="For example, Day trips" required>
+      <button>Add</button>
+    </form>
+  </section>
+</div>
+
+<script>
+// The Google Sheet this page reads. It must stay shared as "Anyone with the link: Viewer".
+const SHEET_ID = '1Z2oJEG9ONMuJtBJu-d6-I7tOhPyBgOAxRtOyD4EUFT8';
+// The Apps Script web app URL that saves changes. While this is empty, the page is view only.
+const SAVE_URL = '';
+
+(function () {
+  const $ = id => document.getElementById(id);
+  const CACHE_KEY = 'thailand-checklist-unsaved';
+  const PASSCODE_KEY = 'thailand-checklist-passcode';
+  const canSave = !!SAVE_URL;
+  let items = [];
+  let extraSections = [];   // sections that have no items yet
+  let pending = readPending(); // id -> change that has not reached the sheet
+  let editingId = null;
+  let loaded = false;
+  let sending = false;
+  let changeCount = 0;
+  let retryTimer;
+
+  async function fetchItems() {
+    const url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json&headers=1&gid=0&t=' + Date.now();
+    const text = await (await fetch(url)).text();
+    // Google wraps the JSON in a function call.
+    const data = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    if (data.status === 'error') throw new Error('Google could not read the sheet');
+    return data.table.rows.map(row => {
+      const cell = i => row.c[i] && row.c[i].v != null ? row.c[i].v : '';
+      const text = i => String(cell(i)).trim();
+      return { id: rowId(text), section: text(0), item: text(1), done: cell(2) === true, notes: text(3) };
+    }).filter(item => item.item);
+  }
+
+  // Rows typed straight into the sheet have no ID, so use their text. Must match rowId_ in Code.gs.
+  function rowId(text) {
+    return text(4) || 'row:' + text(0) + '|' + text(1);
+  }
+
+  async function saveChanges(changes) {
+    // Sent as plain text because Apps Script cannot answer the check browsers make before sending JSON.
+    const response = await fetch(SAVE_URL, {
+      method: 'POST',
+      body: JSON.stringify({ passcode: getPasscode(), changes })
+    });
+    const result = await response.json();
+    if (!result.ok) throw new Error(result.error);
+  }
+
+  function getPasscode() {
+    try { return localStorage.getItem(PASSCODE_KEY) || ''; } catch (e) { return ''; }
+  }
+  function askForPasscode(message) {
+    setStatus(message);
+    $('passcodeForm').hidden = false;
+  }
+
+  // Unsaved changes are kept in the browser so closing the page does not lose them.
+  function readPending() {
+    try { return JSON.parse(localStorage.getItem(CACHE_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function storePending() {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(pending)); } catch (e) { /* storage blocked */ }
+  }
+
+  function setStatus(text, isError) {
+    $('status').textContent = text;
+    $('status').classList.toggle('error', !!isError);
+    $('retry').hidden = !isError;
+  }
+
+  async function load() {
+    const startedAt = changeCount;
+    try {
+      const fresh = await fetchItems();
+      const typing = editingId || (document.activeElement.type === 'text' && document.activeElement.value);
+      if (loaded && (startedAt !== changeCount || typing)) return;
+      items = fresh;
+      Object.values(pending).forEach(applyLocally);
+      loaded = true;
+      $('newSection').hidden = !canSave;
+      render();
+      if (!canSave) setStatus('View only');
+      else if (Object.keys(pending).length) send();
+      else setStatus('Up to date');
+    } catch (error) {
+      setStatus(loaded ? 'Could not refresh' : 'Could not load: ' + error.message, true);
+    }
+  }
+
+  function applyLocally(change) {
+    if (change.type === 'delete') {
+      items = items.filter(i => i.id !== change.id);
+      return;
+    }
+    const index = items.findIndex(i => i.id === change.item.id);
+    if (index >= 0) items[index] = change.item; else items.push(change.item);
+  }
+
+  function commit(change) {
+    change.n = ++changeCount;
+    applyLocally(change);
+    pending[change.type === 'delete' ? change.id : change.item.id] = change;
+    storePending();
+    render();
+    send();
+  }
+
+  async function send() {
+    if (sending) return;
+    const batch = Object.entries(pending);
+    if (!batch.length) return;
+    if (!getPasscode()) { askForPasscode('Enter your passcode to save'); return; }
+    clearTimeout(retryTimer);
+    sending = true;
+    setStatus('Saving…');
+    try {
+      await saveChanges(batch.map(([, change]) => change));
+      // Keep anything that was changed again while this batch was on its way.
+      batch.forEach(([id, change]) => { if (pending[id] === change) delete pending[id]; });
+      storePending();
+      setStatus('Saved to Google Sheets');
+      sending = false;
+      send();
+    } catch (error) {
+      sending = false;
+      if (error.message === 'passcode') {
+        localStorage.removeItem(PASSCODE_KEY);
+        askForPasscode('Wrong passcode');
+        return;
+      }
+      setStatus('Not saved yet', true);
+      retryTimer = setTimeout(send, 15000);
+    }
+  }
+
+  function el(tag, props, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  }
+
+  function withLinks(text) {
+    return text.split(/(https?:\/\/[^\s]+)/).map((part, i) => i % 2
+      ? el('a', { href: part, target: '_blank', rel: 'noopener', textContent: new URL(part).hostname.replace(/^www\./, '') })
+      : part);
+  }
+  function safeNote(text) {
+    try { return withLinks(text); } catch (e) { return [text]; }
+  }
+
+  function render() {
+    const focusedId = document.activeElement && document.activeElement.id;
+    const done = items.filter(i => i.done).length;
+    $('count').textContent = done + ' of ' + items.length + ' done';
+    $('progress').max = items.length || 1;
+    $('progress').value = done;
+
+    const names = [...new Set(items.map(i => i.section).concat(extraSections))];
+    $('list').replaceChildren(...names.map(renderSection).filter(Boolean));
+    if (focusedId && $(focusedId)) $(focusedId).focus({ preventScroll: true });
+  }
+
+  function renderSection(name) {
+    const all = items.filter(i => i.section === name);
+    const shown = $('hideDone').checked ? all.filter(i => !i.done || i.id === editingId) : all;
+    if (all.length && !shown.length) return null;
+
+    const input = el('input', { type: 'text', id: 'add-' + name, maxLength: 300, placeholder: 'Add an item', required: true });
+    input.setAttribute('aria-label', 'Add an item to ' + (name || 'Other'));
+    const form = el('form', { className: 'add' }, input, el('button', { textContent: 'Add' }));
+    form.onsubmit = event => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      input.focus();
+      commit({ type: 'save', item: { id: crypto.randomUUID(), section: name, item: text, notes: '', done: false } });
+    };
+
+    const section = el('section', {},
+      el('div', { className: 'row' },
+        el('h2', { textContent: name || 'Other' }),
+        el('span', { className: 'muted', textContent: all.filter(i => i.done).length + '/' + all.length })));
+    if (shown.length) section.append(el('ul', {}, ...shown.map(renderItem)));
+    if (canSave) section.append(form);
+    return section;
+  }
+
+  function renderItem(item) {
+    if (item.id === editingId) return el('li', {}, renderEditor(item));
+
+    const box = el('input', { type: 'checkbox', id: 'box-' + item.id, checked: item.done, disabled: !canSave });
+    box.onchange = () => commit({ type: 'save', item: { ...item, done: box.checked } });
+    const edit = el('button', { type: 'button', id: 'edit-' + item.id, className: 'plain', textContent: 'Edit' });
+    edit.setAttribute('aria-label', 'Edit ' + item.item);
+    edit.onclick = () => { editingId = item.id; render(); $('editName').focus(); };
+
+    const li = el('li', { className: item.done ? 'done' : '' },
+      el('div', { className: 'item' },
+        el('label', {}, box, el('span', { className: 'name', textContent: item.item })), canSave ? edit : ''));
+    if (item.notes) li.append(el('div', { className: 'note' }, ...safeNote(item.notes)));
+    return li;
+  }
+
+  function renderEditor(item) {
+    const name = el('input', { type: 'text', id: 'editName', value: item.item, maxLength: 300, required: true });
+    const notes = el('input', { type: 'text', id: 'editNotes', value: item.notes, maxLength: 1000 });
+    const cancel = el('button', { type: 'button', textContent: 'Cancel' });
+    const remove = el('button', { type: 'button', className: 'delete', textContent: 'Delete' });
+    const close = () => { editingId = null; };
+    cancel.onclick = () => { close(); render(); $('edit-' + item.id)?.focus(); };
+    remove.onclick = () => { close(); commit({ type: 'delete', id: item.id }); };
+
+    const form = el('form', { className: 'edit' },
+      el('label', {}, 'Item', name),
+      el('label', {}, 'Note', notes),
+      el('div', { className: 'buttons' }, el('button', { className: 'main', textContent: 'Save' }), cancel, remove));
+    form.onsubmit = event => {
+      event.preventDefault();
+      if (!name.value.trim()) return;
+      close();
+      commit({ type: 'save', item: { ...item, item: name.value.trim(), notes: notes.value.trim() } });
+      $('edit-' + item.id)?.focus();
+    };
+    return form;
+  }
+
+  $('passcodeForm').onsubmit = event => {
+    event.preventDefault();
+    try { localStorage.setItem(PASSCODE_KEY, $('passcode').value.trim()); } catch (e) { /* storage blocked */ }
+    $('passcode').value = '';
+    $('passcodeForm').hidden = true;
+    send();
+  };
+  $('hideDone').onchange = render;
+  $('retry').onclick = () => { setStatus('Trying again…'); if (loaded && Object.keys(pending).length) send(); else load(); };
+  $('sectionForm').onsubmit = event => {
+    event.preventDefault();
+    const name = $('sectionName').value.trim();
+    if (!name) return;
+    if (!extraSections.includes(name)) extraSections.push(name);
+    $('sectionName').value = '';
+    render();
+    $('add-' + name)?.focus();
+  };
+  // Pick up edits made in the sheet or on another device.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !sending && !Object.keys(pending).length) load();
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>
