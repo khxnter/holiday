@@ -23,6 +23,7 @@
   .wrap { max-width: 800px; margin: 0 auto; padding: 0 16px 64px; }
   .flag { height: 10px; background: linear-gradient(#a51931 0 17%, #f4f5f8 17% 33%, #2d2a4a 33% 67%, #f4f5f8 67% 83%, #a51931 83%); }
   header { padding: 20px 0 0; }
+  .thai { flex: none; width: 36px; height: 24px; border-radius: 3px; }
   .finished { margin: 12px 0 0; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   h1 { font-size: 1.5rem; margin: 0; line-height: 1.2; }
@@ -58,7 +59,8 @@
   <header>
     <div class="row">
       <h1>Thailand checklist</h1>
-      <span class="row"><span id="status" class="muted" role="status">Loading…</span><button id="retry" class="plain" hidden>Try again</button></span>
+      <span class="row"><span id="status" class="muted" role="status">Loading…</span><button id="retry" class="plain" hidden>Try again</button>
+        <svg class="thai" viewBox="0 0 9 6" role="img" aria-label="Flag of Thailand"><path fill="#a51931" d="M0 0h9v6H0z"/><path fill="#f4f5f8" d="M0 1h9v4H0z"/><path fill="#2d2a4a" d="M0 2h9v2H0z"/></svg></span>
     </div>
   </header>
   <main id="list"></main>
@@ -139,7 +141,7 @@ const PEOPLE = ['Kieran', 'Jon'];
       render();
       if (!canSave) setStatus('View only');
       else if (Object.keys(pending).length) send();
-      else setStatus('Up to date');
+      else setStatus('');
     } catch (error) {
       setStatus(loaded ? 'Could not refresh' : 'Could not load: ' + error.message, true);
     }
