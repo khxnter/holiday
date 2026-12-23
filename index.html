@@ -21,7 +21,7 @@
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
   .wrap { max-width: 800px; margin: 0 auto; padding: 0 16px 64px; }
-  .scene { display: block; width: 100%; height: 72px; margin-top: 16px; border-bottom: 2px solid var(--line); }
+  .scene { display: block; width: 100%; height: 72px; border-bottom: 2px solid var(--line); }
   .scene .far { fill: var(--line); }
   .scene .near { fill: var(--muted); }
   .scene .sun { fill: var(--gold); }
@@ -46,7 +46,13 @@
   .done .name { color: var(--muted); text-decoration: line-through; }
   @media (max-width: 480px) { .person { width: 72px; } }
   a { color: var(--accent); }
-  button { font: inherit; min-height: 44px; border-radius: 8px; }
+  form { display: grid; gap: 12px; margin-top: 16px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  form label { font-size: .875rem; color: var(--muted); }
+  input[type=text] { display: block; width: 100%; margin-top: 4px; padding: 0 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  button.big { width: 100%; min-height: 56px; margin-top: 16px; font-size: 1.125rem; font-weight: 700; }
+  button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  button.delete { margin-top: 8px; color: var(--warn); }
+  button, input[type=text] { font: inherit; min-height: 44px; border-radius: 8px; }
   button { cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 14px; }
   button.plain { border: 0; background: none; color: var(--accent); padding: 0 10px; font-size: .875rem; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -74,6 +80,12 @@
   </header>
   <main id="list"></main>
   <label class="filter"><input type="checkbox" id="hideDone"> Hide items you've both done</label>
+  <form id="addForm" hidden>
+    <label>Title <input type="text" id="newTitle" maxlength="300" required></label>
+    <label>Description <input type="text" id="newDescription" maxlength="1000"></label>
+    <button class="main">Add row</button>
+  </form>
+  <button type="button" class="big" id="editButton" hidden>Edit</button>
 </div>
 
 <script>
@@ -88,6 +100,8 @@ const PEOPLE = ['Kieran', 'Jon'];
   const $ = id => document.getElementById(id);
   const CACHE_KEY = 'thailand-checklist-unsaved';
   const canSave = !!SAVE_URL;
+  const ADDED = 'added-'; // starts the ID of rows added on this page, the only ones it can delete
+  let editing = false;
   let items = [];
   let pending = readPending(); // changes that have not reached the sheet, by changeKey
   let loaded = false;
@@ -141,6 +155,7 @@ const PEOPLE = ['Kieran', 'Jon'];
       items = fresh;
       Object.values(pending).forEach(applyLocally);
       loaded = true;
+      $('editButton').hidden = !canSave;
       render();
       if (!canSave) setStatus('View only');
       else if (Object.keys(pending).length) send();
@@ -150,15 +165,18 @@ const PEOPLE = ['Kieran', 'Jon'];
     }
   }
 
-  // A change is { type: 'tick', id, person, done }.
+  // Changes are { type: 'tick', id, person, done }, { type: 'save', id, item, notes } for a new row,
+  // or { type: 'delete', id }.
   function applyLocally(change) {
     const item = items.find(i => i.id === change.id);
-    if (item && change.type === 'tick') item.done[change.person] = change.done;
+    if (change.type === 'delete') items = items.filter(i => i !== item);
+    else if (change.type === 'tick') { if (item) item.done[change.person] = change.done; }
+    else if (!item) items.push({ id: change.id, item: change.item, notes: change.notes, done: PEOPLE.map(() => false) });
   }
 
   // Each person's tick is saved separately, so two people can use the page at once.
   function changeKey(change) {
-    return change.id + '#' + change.person;
+    return change.type === 'tick' ? change.id + '#' + change.person : change.id;
   }
 
   function commit(change) {
@@ -221,6 +239,12 @@ const PEOPLE = ['Kieran', 'Jon'];
   function renderItem(item) {
     const cell = el('th', { scope: 'row' }, el('div', { className: 'name', textContent: item.item }));
     if (item.notes) cell.append(el('div', { className: 'note' }, ...safeNote(item.notes)));
+    if (editing && item.id.startsWith(ADDED)) {
+      const remove = el('button', { type: 'button', className: 'delete', textContent: 'Delete' });
+      remove.setAttribute('aria-label', 'Delete ' + item.item);
+      remove.onclick = () => { if (confirm('Delete "' + item.item + '"?')) commit({ type: 'delete', id: item.id }); };
+      cell.append(remove);
+    }
     return el('tr', { className: item.done.every(Boolean) ? 'done' : '' }, cell, ...PEOPLE.map((person, p) => {
       const box = el('input', { type: 'checkbox', id: 'box-' + p + '-' + item.id, checked: item.done[p], disabled: !canSave });
       box.setAttribute('aria-label', person + ': ' + item.item);
@@ -231,6 +255,21 @@ const PEOPLE = ['Kieran', 'Jon'];
 
   $('hideDone').onchange = render;
   $('retry').onclick = () => { setStatus('Trying again…'); if (loaded && Object.keys(pending).length) send(); else load(); };
+  $('editButton').onclick = () => {
+    editing = !editing;
+    $('addForm').hidden = !editing;
+    $('editButton').textContent = editing ? 'Finish editing' : 'Edit';
+    render();
+    if (editing) $('newTitle').focus();
+  };
+  $('addForm').onsubmit = event => {
+    event.preventDefault();
+    const title = $('newTitle').value.trim();
+    if (!title) return;
+    commit({ type: 'save', id: ADDED + crypto.randomUUID(), item: title, notes: $('newDescription').value.trim() });
+    $('addForm').reset();
+    $('newTitle').focus();
+  };
   // Pick up edits made in the sheet or on another device.
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && !sending && !Object.keys(pending).length) load();
