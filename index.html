@@ -21,14 +21,11 @@
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
   .wrap { max-width: 800px; margin: 0 auto; padding: 0 16px 64px; }
-  header { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--line); }
-  .hero { position: relative; height: 230px; overflow: hidden; background: #2a1f5c; color: #fff; }
-  .hero svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .hero .title { position: relative; max-width: 800px; margin: 0 auto; padding: 22px 16px 0; }
-  .hero p { margin: 0 0 2px; color: #ffd98a; font-size: 1.125rem; }
+  .flag { height: 10px; background: linear-gradient(#a51931 0 17%, #f4f5f8 17% 33%, #2d2a4a 33% 67%, #f4f5f8 67% 83%, #a51931 83%); }
+  header { padding: 20px 0 0; }
   .finished { margin: 12px 0 0; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  h1 { font-size: 2rem; margin: 0; line-height: 1.2; }
+  h1 { font-size: 1.5rem; margin: 0; line-height: 1.2; }
   .muted, .note { color: var(--muted); font-size: .875rem; }
   #status.error { color: var(--warn); font-weight: 600; }
   table { width: 100%; margin-top: 20px; border-collapse: separate; border-spacing: 0; background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 10px; }
@@ -58,56 +55,16 @@
   form.edit label { font-size: .875rem; color: var(--muted); }
   .buttons { display: flex; gap: 8px; }
   .buttons .delete { margin-left: auto; }
-  .filter { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: .875rem; cursor: pointer; }
+  .filter { margin-top: 16px; display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: .875rem; cursor: pointer; }
   .filter input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 </style>
 </head>
 <body>
-<div class="hero">
-  <svg viewBox="0 0 1200 230" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <defs>
-      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#2a1f5c"/><stop offset=".45" stop-color="#7b2a62"/><stop offset=".8" stop-color="#e2683f"/><stop offset="1" stop-color="#f9b54c"/>
-      </linearGradient>
-      <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#d9713f"/><stop offset="1" stop-color="#3a235f"/>
-      </linearGradient>
-    </defs>
-    <rect width="1200" height="180" fill="url(#sky)"/>
-    <circle cx="640" cy="152" r="38" fill="#ffe0a0"/>
-    <!-- limestone islands -->
-    <path fill="#6d2c60" d="M395 180c3-32 8-60 24-66 14-5 22 9 27 24 7-9 19-7 24 6 5 12 6 24 7 36zM700 180c2-40 5-84 22-92 16-7 27 12 30 40 8-12 24-10 29 6 4 14 5 30 6 46z"/>
-    <path fill="#4a2358" d="M340 180c2-22 8-38 20-40 13-2 20 14 24 40zM770 180c3-28 8-50 22-52 15-2 22 20 26 52z"/>
-    <rect y="180" width="1200" height="50" fill="url(#sea)"/>
-    <path stroke="#ffdf9e" stroke-width="3" stroke-linecap="round" opacity=".75" d="M606 188h68M618 198h44M628 208h24"/>
-    <!-- longtail boat -->
-    <g fill="#1f1640">
-      <path d="M470 196c30 7 78 8 108-2 12-5 18-16 21-29l5 1c-1 19-8 34-22 41-32 11-84 8-107-4z"/>
-      <path d="M500 178h52l5 5h-62zM503 182h3v17h-3zM546 182h3v17h-3zM474 197l-28 12 1 2 30-11z"/>
-    </g>
-    <path stroke="#ffc94d" stroke-width="4" stroke-linecap="round" d="M598 173l7 2"/>
-    <!-- temple -->
-    <g fill="#1f1640">
-      <path d="M880 230v-34h230v34z"/>
-      <path d="M868 200q36-12 58-42h138q22 30 58 42l-3 4H871z"/>
-      <path d="M912 164q30-14 48-44h70q18 30 48 44l-3 4H915z"/>
-      <path d="M948 126q32-20 45-62l2-20 2 20q13 42 45 62l-3 4h-88z"/>
-      <path d="M1142 230v-22q0-30 18-44 8-8 10-36l2-38 2 38q2 28 10 36 18 14 18 44v22z"/>
-    </g>
-    <g fill="none" stroke="#f3bd55" stroke-width="2.5" stroke-linecap="round">
-      <path d="M868 200q36-12 58-42M1122 200q-36-12-58-42M912 164q30-14 48-44M1078 164q-30-14-48-44M948 126q32-20 45-62M1042 126q-32-20-45-62M1144 208h56M1151 184h42"/>
-    </g>
-    <g fill="#f3bd55"><path d="M905 230v-16q8-12 16 0v16zM945 230v-16q8-12 16 0v16zM987 230v-20q8-14 16 0v20zM1029 230v-16q8-12 16 0v16zM1069 230v-16q8-12 16 0v16z"/></g>
-  </svg>
-  <div class="title">
-    <p lang="th">สวัสดี</p>
-    <h1>Thailand checklist</h1>
-  </div>
-</div>
+<div class="flag"></div>
 <div class="wrap">
   <header>
     <div class="row">
-      <label class="filter"><input type="checkbox" id="hideDone"> Hide items you've both done</label>
+      <h1>Thailand checklist</h1>
       <span class="row"><span id="status" class="muted" role="status">Loading…</span><button id="retry" class="plain" hidden>Try again</button></span>
     </div>
     <form class="add" id="passcodeForm" hidden>
@@ -120,6 +77,7 @@
     <input type="text" id="newItem" maxlength="300" aria-label="New item" placeholder="Add an item" required>
     <button>Add</button>
   </form>
+  <label class="filter"><input type="checkbox" id="hideDone"> Hide items you've both done</label>
 </div>
 
 <script>
